@@ -1,0 +1,4 @@
+<Bindings>
+	<Binding name="CLICK CatchFishButton:LeftButton" header="CATCH" category="ADDONS"/>
+	<Binding name="CLICK CatchDoneButton:LeftButton" category="ADDONS"/>
+</Bindings>

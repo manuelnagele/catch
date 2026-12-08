@@ -2,7 +2,7 @@
 -- panel, hotspots on the map. A Deadbeat module (spec 2.0).
 local ADDON, ns = ...
 local Core = ns.Core
-local VERSION = "1.0.0"
+local VERSION = "1.1.0"
 
 local db, char, session
 local fishingNames = {}
@@ -161,6 +161,7 @@ local function options(module)
           set = function() if ns.Map then ns.Map.toggle() end end },
         { kind = "header", label = "One button" },
         { kind = "note", label = "Each press: your fishing pole on, then your best lure, then a cast; while the bobber is out, it reels in." },
+        { kind = "note", label = "Controller: bind \"Fishing button\" and \"Done fishing\" in ConsolePort or Key Bindings (Catch); the controller column shows them." },
         keyRow("Fishing button", "fish"),
         { kind = "note", label = "Done fishing (only while you fish): stops the cast, your weapon and off-hand back on." },
         keyRow("Done fishing", "done"),
@@ -375,6 +376,7 @@ function handlers.UNIT_INVENTORY_CHANGED(unit)
     if ns.Lure then ns.Lure.update() end
     if ns.OneButton then ns.OneButton.refresh() end
 end
+function handlers.UPDATE_BINDINGS() if ns.OneButton then ns.OneButton.bindingsChanged() end end
 function handlers.PLAYER_LOGOUT() if session then session.lastSeen = time() end end
 
 f:SetScript("OnEvent", function(_, event, ...) local h = handlers[event] if h then h(...) end end)

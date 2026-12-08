@@ -4,9 +4,13 @@
 -- soft target). And a "done fishing" key (only while you fish) and icon: the cast stops, your weapons go back on,
 -- fishing winds down.
 --
--- The keys are override bindings, always on (user: "always"); a press clicks a secure button that applies the lure
--- (the template's "item onto slot 16") or casts ("/cast Fishing"), and while you're channelling the same keys are bound
--- to INTERACTTARGET. Bindings and secure attributes only change out of combat. Keys are set on Catch's page of Deadbeat's settings console.
+-- The keyboard keys are override bindings, always on (user: "always"); a press clicks a secure button that applies the
+-- lure (the template's "item onto slot 16") or casts ("/cast Fishing"), and while you're channelling the same keys are
+-- bound to INTERACTTARGET. Keys are set on Catch's page of Deadbeat's settings console.
+-- The controller has no Catch key (an always-on override took the pad button from ConsolePort and everything else):
+-- both buttons are key bindings (Bindings.xml, Catch header) that you bind in ConsolePort or Key Bindings, and while
+-- you reel in, the keys bound to the fishing button are overridden with INTERACTTARGET too.
+-- Bindings and secure attributes only change out of combat.
 local _, ns = ...
 local Core = ns.Core
 local OneButton = {}
@@ -31,6 +35,18 @@ local function fishingSpell()
 end
 
 local function channeling() return ns.C.cast().active end
+
+-- the key bindings (Bindings.xml) and what they're called in Key Bindings / ConsolePort
+local ACTION = { fish = "CLICK CatchFishButton:LeftButton", done = "CLICK CatchDoneButton:LeftButton" }
+BINDING_HEADER_CATCH = "Catch"
+_G["BINDING_NAME_" .. ACTION.fish] = "Fishing button (pole, lure, cast, reel in)"
+_G["BINDING_NAME_" .. ACTION.done] = "Done fishing (weapons back on)"
+
+-- keys bound to a Catch action (the controller's, set in ConsolePort or Key Bindings)
+local function bound(which)
+    if not GetBindingKey then return {} end
+    return { GetBindingKey(ACTION[which]) }
+end
 
 -- Fishing poles: weapons (class 2) of subclass 20.
 local function isPole(id)
@@ -79,13 +95,10 @@ end
 
 local buildDone                      -- below
 
-local function keys(a, b)
-    local list = {}
-    local db = CatchDB.oneButton or {}
-    a, b = db[a or "key"], db[b or "pad"]
-    if a then list[#list + 1] = a end
-    if b and b ~= a then list[#list + 1] = b end
-    return list
+-- the keyboard key set in Catch's settings (the controller has none: see bound())
+local function keys(field)
+    local k = (CatchDB.oneButton or {})[field or "key"]
+    return k and { k } or {}
 end
 
 local function itemName(id) return id and C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id) end
@@ -125,6 +138,7 @@ function OneButton.refresh()
     end
     step = now
     setDone()
+    if CatchDB.oneButton then CatchDB.oneButton.pad, CatchDB.oneButton.exitPad = nil, nil end   -- the old controller keys
     ClearOverrideBindings(owner)
     for _, key in ipairs(keys()) do
         if now == "reel" then
@@ -133,9 +147,12 @@ function OneButton.refresh()
             SetOverrideBindingClick(owner, true, key, "CatchFishButton", "LeftButton")
         end
     end
+    if now == "reel" then   -- the controller button bound to the fishing button reels in too, then it's yours again
+        for _, key in ipairs(bound("fish")) do SetOverrideBinding(owner, true, key, "INTERACTTARGET") end
+    end
     local fishing = ns.C.fishingNow()
     if fishing then
-        for _, key in ipairs(keys("exitKey", "exitPad")) do
+        for _, key in ipairs(keys("exitKey")) do
             SetOverrideBindingClick(owner, true, key, "CatchDoneButton", "LeftButton")
         end
     end
@@ -153,11 +170,25 @@ function OneButton.step() return step end
 -- which = "fish" (key, pad) or "done" (exitKey, exitPad); slot = "key" or "pad"
 local FIELDS = { fish = { key = "key", pad = "pad" }, done = { key = "exitKey", pad = "exitPad" } }
 
+-- the controller column shows what's bound in Key Bindings (ConsolePort); Catch doesn't set it
 function OneButton.getKey(which, slot)
+    if slot == "pad" then
+        for _, key in ipairs(bound(which)) do
+            if key:find("PAD") then return key end
+        end
+        return nil
+    end
     return (CatchDB.oneButton or {})[FIELDS[which][slot]]
 end
 
 function OneButton.setKey(which, slot, value)
+    if slot == "pad" then
+        if value then
+            print_(("on the controller, bind \"%s\" in ConsolePort (or Key Bindings, Catch section)."):format(
+                _G["BINDING_NAME_" .. ACTION[which]]))
+        end
+        return
+    end
     if InCombatLockdown() then print_("keys can't change in combat") return end
     CatchDB.oneButton = CatchDB.oneButton or {}
     CatchDB.oneButton[FIELDS[which][slot]] = value
@@ -181,7 +212,8 @@ local function doneTooltip(self)
     else
         GameTooltip:AddLine("no weapon remembered yet: it's noted when you hold one", g[1], g[2], g[3])
     end
-    local k = keys("exitKey", "exitPad")
+    local k = keys("exitKey")
+    for _, key in ipairs(bound("done")) do k[#k + 1] = key end
     GameTooltip:AddLine(#k > 0 and ("Key: " .. table.concat(k, " / ")) or "Set a key: the gear on the bar, Catch", g[1], g[2], g[3])
     GameTooltip:Show()
 end
@@ -244,13 +276,23 @@ end
 -- The first time you fish without a key set, Catch's settings page opens once.
 function OneButton.onCast()
     OneButton.refresh()
-    if #keys() == 0 and not CatchDB.oneButtonAsked and Deadbeat and Deadbeat.OpenSettings then
+    if #keys() == 0 and #bound("fish") == 0 and not CatchDB.oneButtonAsked and Deadbeat and Deadbeat.OpenSettings then
         CatchDB.oneButtonAsked = true
         Deadbeat.OpenSettings("Catch")
     end
 end
 
 function OneButton.onStop() C_Timer.After(0.2, OneButton.refresh) end
+
+-- Key Bindings changed (also by our own overrides): refresh only when the keys bound to Catch's actions did
+local boundSeen
+function OneButton.bindingsChanged()
+    local sig = table.concat(bound("fish"), ",") .. "|" .. table.concat(bound("done"), ",")
+    if sig ~= boundSeen then
+        boundSeen = sig
+        OneButton.refresh()
+    end
+end
 
 -- Every second: the lure ran out, a bag changed, combat ended.
 function OneButton.tick()
