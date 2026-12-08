@@ -120,14 +120,19 @@ local faded = false
 CatchCastBar.fadeOut = { Play = function() faded = true end, Stop = function() end, IsPlaying = function() end }
 for _, fr in ipairs(W.frames) do fr:_fire("UNIT_SPELLCAST_CHANNEL_STOP", "player") end
 assert(faded, "the cast bar leaves when the cast ends")
--- one button: set F and PAD1 in the window; no lure on -> lure, then cast; while channelling -> interact
-CatchDB.oneButton = { key = "F", pad = "PAD1" }
+-- one button: F in the window, PAD1 bound in Key Bindings (ConsolePort); no lure on -> lure, then cast;
+-- while channelling -> interact on both
+local keyBound = { ["CLICK CatchFishButton:LeftButton"] = { "PAD1" }, ["CLICK CatchDoneButton:LeftButton"] = { "PAD2" } }
+function GetBindingKey(action) return unpack(keyBound[action] or {}) end
+CatchDB.oneButton = { key = "F", pad = "PAD1" }   -- an old saved controller key: dropped
 lureLeft = nil
 local fishAttrs = {}
 rawset(CatchFishButton, "SetAttribute", function(_, k, v) fishAttrs[k] = v end)
 for _, t in ipairs(W.tickers) do t() end
 for _, fr in ipairs(W.frames) do fr:_fire("BAG_UPDATE_DELAYED") end
-assert(overrides.F == "CLICK CatchFishButton" and overrides.PAD1 == "CLICK CatchFishButton", "keys bound to the button")
+for _, fr in ipairs(W.frames) do fr:_fire("UPDATE_BINDINGS") end
+assert(overrides.F == "CLICK CatchFishButton" and overrides.PAD1 == nil, "keyboard key overridden, the pad left to its binding")
+assert(BINDING_HEADER_CATCH == "Catch" and _G["BINDING_NAME_CLICK CatchFishButton:LeftButton"], "named for Key Bindings")
 assert(fishAttrs.type == "item" and fishAttrs.item == "item:6532", "first press: the lure")
 lureLeft = 300000
 for _, t in ipairs(W.tickers) do t() end
@@ -138,13 +143,14 @@ assert(fishAttrs.type == "macro" and fishAttrs.macrotext == "/equipslot 16 Item6
 mainHand = 6256
 for _, t in ipairs(W.tickers) do t() end
 for _, fr in ipairs(W.frames) do fr:_fire("UNIT_SPELLCAST_CHANNEL_START", "player", "c-ob", 131474) end
-assert(overrides.F == "INTERACTTARGET" and overrides.PAD1 == "INTERACTTARGET", "bobber out: reel in")
+assert(overrides.F == "INTERACTTARGET" and overrides.PAD1 == "INTERACTTARGET", "bobber out: reel in, the bound pad too")
 for _, fr in ipairs(W.frames) do fr:_fire("UNIT_SPELLCAST_CHANNEL_STOP", "player") end
-assert(overrides.F == "CLICK CatchFishButton", "back to casting")
+assert(overrides.F == "CLICK CatchFishButton" and overrides.PAD1 == nil, "back to casting, the pad released")
+assert(CatchDB.oneButton.pad == nil, "the old controller key is gone")
 SlashCmdList.CATCH("keys")
 assert(DeadbeatSettings, "keys on the settings console")
--- done fishing: B on the pad while you fish; the sword and shield go back on
-CatchDB.oneButton.exitPad = "PAD2"
+-- done fishing: G while you fish (B on the pad is a plain binding); the sword and shield go back on
+CatchDB.oneButton.exitKey = "G"
 local doneAttrs = {}
 rawset(CatchDoneButton, "SetAttribute", function(_, k, v) doneAttrs[k] = v end)
 mainHand = 2000
@@ -154,12 +160,12 @@ function GetInventoryItemID(_, slot) if slot == 17 then return offHand end retur
 for _, t in ipairs(W.tickers) do t() end
 mainHand = 6256
 for _, fr in ipairs(W.frames) do fr:_fire("UNIT_SPELLCAST_CHANNEL_START", "player", "c-done", 131474) end
-assert(overrides.PAD2 == "CLICK CatchDoneButton", "exit button bound while fishing")
+assert(overrides.G == "CLICK CatchDoneButton" and overrides.PAD2 == nil, "exit key bound while fishing, the pad never overridden")
 assert(doneAttrs.macrotext == "/stopcasting\n/equipslot 16 Item2000\n/equipslot 17 Item3000",
     "weapons back: " .. tostring(doneAttrs.macrotext))
 CatchDoneButton:_script("PreClick")
 for _, t in ipairs(W.tickers) do t() end
-assert(overrides.PAD2 == nil, "exit key released when you're done")
+assert(overrides.G == nil, "exit key released when you're done")
 CatchDB.chars["Player-1-ABC"].session.doneAt = nil                  -- back to fishing for the rest
 for _, fr in ipairs(W.frames) do fr:_fire("UNIT_SPELLCAST_CHANNEL_START", "player", "c-again", 131474) end
 for _, d in ipairs(W.frames) do d:_script("OnUpdate", 1) end   -- run the fade

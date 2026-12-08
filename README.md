@@ -5,9 +5,11 @@ valued, and where the fish are. A [Deadbeat](https://github.com/manuelnagele/dea
 
 ## What you get
 
-- **One fishing button** (keyboard and controller at once): each press puts your fishing pole on if you hold something
-  else, then your best lure if there's none, then casts; while the bobber is out, it reels in. A **done fishing** key
-  (and an icon) stops the cast and puts your weapon and off-hand back on.
+- **One fishing button**: each press puts your fishing pole on if you hold something else, then your best lure if
+  there's none, then casts; while the bobber is out, it reels in. A **done fishing** key (and an icon) stops the cast
+  and puts your weapon and off-hand back on. The keyboard keys are set in Catch's settings; on a **controller**, bind
+  "Fishing button" and "Done fishing" in ConsolePort or Key Bindings (Catch section), like any other action. Catch
+  never holds a controller button: the one bound to the fishing button reels in only while the bobber is out.
 - **Cast bar**, only while a cast runs: a strip of dusk water lit amber, a float riding the head, your **bite window**
   (when your fish usually bite, learned from your casts) as a warm haze; the float dips inside it.
 - **Lure timer** beside the cast bar: a ring that drains, red in the last 2 minutes, greyed when the lure is gone.
