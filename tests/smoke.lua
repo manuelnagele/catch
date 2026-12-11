@@ -59,17 +59,18 @@ C_Container = {
 local mainHand = 6256                                           -- the pole, until the test puts a sword on
 function GetInventoryItemID(_, slot) return slot == 16 and mainHand or nil end
 C_Item.GetItemInfoInstant = function(id) return id, nil, nil, nil, nil, 2, id == 6256 and 20 or 7 end
-local faded = CreateFrame("Frame", "FlareUI_ActionBar1", UIParent)
-rawset(faded, "IsShown", function() return true end)
-rawset(faded, "IsForbidden", function() return false end)
-rawset(faded, "GetAlpha", function() return 1 end)
+local otherUI = CreateFrame("Frame", "FlareUI_ActionBar1", UIParent)
+rawset(otherUI, "IsShown", function() return true end)
+rawset(otherUI, "IsForbidden", function() return false end)
+rawset(otherUI, "GetAlpha", function() return 1 end)
 local alphaSet
-rawset(faded, "SetAlpha", function(_, a) alphaSet = a end)
-rawset(faded, "GetName", function() return "FlareUI_ActionBar1" end)
+rawset(otherUI, "SetAlpha", function(_, a) alphaSet = a end)
+rawset(otherUI, "Hide", function() alphaSet = "hidden" end)
+rawset(otherUI, "GetName", function() return "FlareUI_ActionBar1" end)
 rawset(DeadbeatBar, "GetName", function() return "DeadbeatBar" end)
-rawset(UIParent, "GetChildren", function() return faded, DeadbeatBar end)
+rawset(UIParent, "GetChildren", function() return otherUI, DeadbeatBar end)
 for _, f in ipairs({ "Catch/Core.lua", "Catch/Data.lua", "Catch/FishDB.lua", "Catch/Catch.lua", "Catch/Panel.lua",
-                     "Catch/CastBar.lua", "Catch/Lure.lua", "Catch/OneButton.lua", "Catch/Creel.lua", "Catch/Quotes.lua", "Catch/Focus.lua", "Catch/Map.lua" }) do
+                     "Catch/CastBar.lua", "Catch/Lure.lua", "Catch/OneButton.lua", "Catch/Creel.lua", "Catch/Quotes.lua", "Catch/Map.lua" }) do
     assert(loadfile(f))("Catch", ns)
 end
 local ev = W.frames[#W.frames - 0]
@@ -168,11 +169,8 @@ for _, t in ipairs(W.tickers) do t() end
 assert(overrides.G == nil, "exit key released when you're done")
 CatchDB.chars["Player-1-ABC"].session.doneAt = nil                  -- back to fishing for the rest
 for _, fr in ipairs(W.frames) do fr:_fire("UNIT_SPELLCAST_CHANNEL_START", "player", "c-again", 131474) end
-for _, d in ipairs(W.frames) do d:_script("OnUpdate", 1) end   -- run the fade
-assert(alphaSet == 0, "other UI faded, got " .. tostring(alphaSet))
-for _, fr in ipairs(W.frames) do fr:_fire("PLAYER_STARTED_MOVING") end
 for _, d in ipairs(W.frames) do d:_script("OnUpdate", 1) end
-assert(alphaSet == 1, "UI back after moving, got " .. tostring(alphaSet))
+assert(alphaSet == nil, "the rest of the UI stays as it is while fishing, got " .. tostring(alphaSet))
 for _, t in ipairs(W.tickers) do t() end
 assert(table.concat((function() local t = {} for i, v in ipairs(played) do t[i] = tostring(v) end return t end)(), " "):find("ambience_lake.ogg"), "ambience started while fishing")
 CatchPanel:_script("OnEnter")
@@ -181,8 +179,6 @@ SlashCmdList.CATCH("debug")
 SlashCmdList.CATCH("map")
 SlashCmdList.CATCH("map")
 SlashCmdList.CATCH("")
-SlashCmdList.CATCH("focus")
-SlashCmdList.CATCH("focus")
 SlashCmdList.CATCH("sound test")
 SlashCmdList.CATCH("sound wait 3407")
 SOUNDKIT = { FISHING_REEL_IN = 3407, UI_BOBBER_SPLASH = 9000, RAID_WARNING = 8959 }
