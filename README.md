@@ -21,7 +21,6 @@ valued, and where the fish are. A [Deadbeat](https://github.com/manuelnagele/dea
 - **Fishing panel** under the bar: catch feed, where the gold comes from, catches per minute, value over time.
 - **Map:** hotspots where you've caught (bronze → gold by value per catch, pools ringed) and the zone's waters ranked
   by expected gold per catch. Works on the world map and OpenMap.
-- **Fishing mode:** while you fish, the rest of the UI fades; it comes back when you move, fight or stop.
 - **Sounds:** its own soft sounds (bobber lands, bite window, catches) and ambience (lakeside, dusk), all switchable.
 
 **Values** are vendor prices. If you have a price addon that provides `ForeverMarketPrices` (`c` and `g` tables of

@@ -2,7 +2,7 @@
 -- panel, hotspots on the map. A Deadbeat module (spec 2.0).
 local ADDON, ns = ...
 local Core = ns.Core
-local VERSION = "1.1.0"
+local VERSION = "1.2.0"
 
 local db, char, session
 local fishingNames = {}
@@ -44,7 +44,6 @@ end
 local function done()
     if not session then return end
     session.doneAt = time()
-    if ns.Focus and ns.Focus.active() then ns.Focus.leave() end
 end
 
 -- Fishing skill + bonus (lure, hat): the profession API, else the classic skill lines.
@@ -149,8 +148,6 @@ local function options(module)
     end
     module:Options({ title = "Catch", icon = "Interface\\Icons\\Trade_Fishing", rows = {
         { kind = "header", label = "While you fish" },
-        { kind = "toggle", label = "Fade the rest of the UI", get = function() return db.focus ~= false end,
-          set = function(on) db.focus = on if not on and ns.Focus then ns.Focus.leave() end end },
         { kind = "toggle", label = "Adventurer quotes", get = function() return db.quotes ~= false end,
           set = function(on) db.quotes = on end },
         { kind = "toggle", label = "Sounds (choose them on the next page)", get = function() return db.sound ~= false end,
@@ -225,7 +222,6 @@ local function onCastStart()
     if ns.CastBar then ns.CastBar.onCast() end
     if ns.Lure then ns.Lure.update() end
     if ns.OneButton then ns.OneButton.onCast() end
-    if ns.Focus then ns.Focus.enter() end
     updateBar()
 end
 
@@ -323,7 +319,6 @@ function handlers.PLAYER_LOGIN()
         if ns.OneButton then ns.OneButton.tick() end
         if ns.Creel then ns.Creel.tick() end
         if ns.Quotes then ns.Quotes.tick() end
-        if ns.Focus then ns.Focus.tick() end
         updateBar()
     end)
 end
@@ -397,10 +392,6 @@ SlashCmdList.CATCH = function(msg)
         ns.CastBar.openSounds()
     elseif cmd == "keys" or cmd == "button" then
         if Deadbeat and Deadbeat.OpenSettings then Deadbeat.OpenSettings("Catch") end
-    elseif cmd == "focus" then
-        CatchDB.focus = CatchDB.focus == false
-        if not CatchDB.focus and ns.Focus then ns.Focus.leave() end
-        print_("focus mode (fade the UI while fishing) " .. (CatchDB.focus and "on." or "off."))
     elseif cmd == "bar reset" then
         ns.CastBar.reset()
         print_("cast bar back in the middle.")
@@ -441,11 +432,10 @@ SlashCmdList.CATCH = function(msg)
         local rank, maxRank, bonus = skill()
         local map, sub, zone = here()
         local w, base = water()
-        print_(("focus: %s, %d frames faded"):format(ns.Focus and ns.Focus.active() and "on" or "off", ns.Focus and ns.Focus.count() or 0))
         print_(("v%s · skill %s/%s +%s · map %s · %s / %s · table %s · base %s · casts %d · catches %d · got away %d · ran out %d · bites %d · spots %d"):format(
             VERSION, tostring(rank), tostring(maxRank), tostring(bonus), tostring(map), zone, sub, w and "yes" or "no",
             tostring(base), session.casts, session.catches, session.escaped or 0, session.missed or 0, #char.bites, #char.spots))
     else
-        print_("/catch (panel) · reset · map · focus · bar reset · sound test|on|off|browse|try <n>|<lands|wait|window> <n or id> (wait 0 = silent) · debug")
+        print_("/catch (panel) · reset · map · bar reset · sound test|on|off|browse|try <n>|<lands|wait|window> <n or id> (wait 0 = silent) · debug")
     end
 end

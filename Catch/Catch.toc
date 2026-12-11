@@ -2,7 +2,7 @@
 ## Title: Catch
 ## Notes: Fishing, stripped down: what bites here and what it's worth, a cast bar with your bite window, a live panel, hotspots on the map. Contributes to Deadbeat's bar.
 ## Author: Manuel Nagele
-## Version: 1.1.0
+## Version: 1.2.0
 ## SavedVariables: CatchDB
 ## OptionalDeps: Deadbeat, ForeverMarketPrices, OpenMap
 
@@ -16,5 +16,4 @@ Lure.lua
 OneButton.lua
 Creel.lua
 Quotes.lua
-Focus.lua
 Map.lua
